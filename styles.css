@@ -27,6 +27,41 @@ a {
   text-decoration: none;
 }
 
+/* Silky page-to-page transitions: fade in on load, fade out before leaving. */
+body {
+  animation: page-enter 560ms ease backwards;
+}
+
+body.page-leaving {
+  opacity: 0;
+  transition: opacity 440ms ease;
+}
+
+/* Hatch -> reveal is a hard cut, so the reveal page does not fade in. */
+body[data-scene="reveal"] {
+  animation: none;
+}
+
+@keyframes page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body {
+    animation: none;
+  }
+  body.page-leaving {
+    transition: none;
+  }
+}
+
 .phone-frame {
   position: relative;
   width: 100%;
@@ -87,8 +122,8 @@ a {
 
 .world-video-tint.is-soft {
   background:
-    linear-gradient(90deg, rgba(16, 21, 18, 0.5) 0%, rgba(16, 21, 18, 0.08) 44%, rgba(16, 21, 18, 0.18) 100%),
-    linear-gradient(180deg, rgba(16, 21, 18, 0.24) 0%, rgba(255, 253, 248, 0.02) 48%, rgba(16, 21, 18, 0.26) 100%);
+    linear-gradient(90deg, rgba(12, 18, 14, 0.62) 0%, rgba(12, 18, 14, 0.12) 40%, rgba(12, 18, 14, 0) 62%),
+    linear-gradient(180deg, rgba(12, 18, 14, 0.34) 0%, rgba(12, 18, 14, 0) 38%, rgba(12, 18, 14, 0.46) 100%);
 }
 
 .stage-canvas {
@@ -106,6 +141,26 @@ body[data-scene="pet"] .stage-canvas {
   z-index: 2;
   height: 100%;
   object-fit: cover;
+}
+
+.hatch-hero {
+  position: relative;
+  width: 100%;
+  min-height: 100dvh;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 60% 44%, rgba(255, 233, 168, 0.55), transparent 48%),
+    linear-gradient(180deg, #fffdf8 0%, #f8f4e8 56%, #eef4ec 100%);
+}
+
+.hatch-canvas {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  /* Square canvas (720x720) letterboxes to a centered stage on any viewport. */
+  object-fit: contain;
 }
 
 .world-page,
@@ -128,6 +183,9 @@ body[data-scene="pet"] .stage-canvas {
   z-index: 2;
   width: 100%;
   height: 100%;
+  /* Match the video's letterboxing (both are intrinsically 1280x720)
+     so the cat's coordinate space maps 1:1 onto the visible video. */
+  object-fit: contain;
 }
 
 .world-nav {
@@ -165,6 +223,28 @@ body[data-scene="pet"] .stage-canvas {
   font-size: clamp(56px, 7vw, 104px);
   font-weight: 850;
   line-height: 0.9;
+}
+
+.world-copy-compact h1 {
+  white-space: nowrap;
+}
+
+.title-logo {
+  display: block;
+  width: clamp(260px, 32vw, 440px);
+  height: auto;
+  margin: 12px 0 0;
+}
+
+.title-sub {
+  margin: 16px 0 0;
+  font-size: clamp(22px, 2.4vw, 30px);
+  font-weight: 800;
+  letter-spacing: 0.06em;
+}
+
+body[data-scene="world"] .title-sub {
+  color: #ffffff;
 }
 
 .world-copy p:not(.eyebrow) {
@@ -385,7 +465,9 @@ body[data-scene="world"] .world-panel p {
 
 @media (min-width: 480px) {
   body[data-scene="pet"],
-  body[data-scene="world"] {
+  body[data-scene="world"],
+  body[data-scene="hatch"],
+  body[data-scene="reveal"] {
     display: block;
   }
 }

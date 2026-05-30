@@ -7,22 +7,20 @@
     <link rel="stylesheet" href="./styles.css" />
   </head>
   <body data-scene="hatch">
-    <main class="phone-frame hatch-page">
-      <section class="hero">
-        <canvas id="stage" class="stage-canvas" width="720" height="720" aria-hidden="true"></canvas>
-        <nav class="top-nav" aria-label="主要导航">
-          <a href="./index.html">ANOTHER ME</a>
+    <main class="hatch-hero">
+      <canvas id="stage" class="hatch-canvas" width="720" height="720" aria-hidden="true"></canvas>
+      <nav class="world-nav" aria-label="主要导航">
+        <a href="./index.html">ANOTHER ME</a>
+        <div>
           <a href="./pet.html">小猫</a>
-        </nav>
-        <div class="hero-copy bottom-copy">
-          <p class="eyebrow gold">HATCHING SIGNAL</p>
-          <h1>准备孵化</h1>
-          <p>这颗蛋已经听见你了。按下按钮以后，它才会真正破壳，生成那只小猫。</p>
-          <div class="actions">
-            <a href="./reveal.html" class="primary-action">进入你的世界</a>
-          </div>
         </div>
-      </section>
+      </nav>
+      <div class="world-copy">
+        <p class="eyebrow gold">HATCHING SIGNAL</p>
+        <img class="title-logo" src="./another-me-logo.png" alt="Another Me" />
+        <h2 class="title-sub">准备孵化</h2>
+        <p>这颗蛋已经听见你了。轻轻点一下它，它就会破壳，让那只小猫走进你的世界。</p>
+      </div>
     </main>
     <script src="./script.js"></script>
   </body>

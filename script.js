@@ -164,13 +164,9 @@ function drawRoundedRect(x, y, w, h, r) {
 }
 
 function drawSoftBackground(elapsed) {
+  // Background fill is provided by the page (CSS) so the square canvas can be
+  // letterboxed full-bleed on a widescreen web stage without a visible seam.
   const pulse = Math.sin(elapsed * 0.003) * 0.5 + 0.5;
-  const bg = ctx.createLinearGradient(0, 0, 0, SCENE.height);
-  bg.addColorStop(0, "#fffdf8");
-  bg.addColorStop(0.58, "#f8f4e8");
-  bg.addColorStop(1, "#f0f4ec");
-  ctx.fillStyle = bg;
-  ctx.fillRect(0, 0, SCENE.width, SCENE.height);
 
   ctx.fillStyle = `rgba(242,193,78,${0.06 + pulse * 0.03})`;
   ctx.beginPath();
@@ -551,9 +547,19 @@ function chooseWalkTarget(elapsed) {
   walker.startX = walker.x;
   walker.startBottom = walker.bottom;
   walker.targetX = targetX;
-  walker.targetBottom = randomBetween(SCENE.height * 0.78, SCENE.height * 0.92);
+  // Stay on the grass and only drift a little in depth per trip, so the cat
+  // walks roughly along the ground instead of gliding diagonally through the air.
+  const grassMin = SCENE.height * 0.86;
+  const grassMax = SCENE.height * 0.965;
+  walker.targetBottom = clamp(
+    walker.bottom + randomBetween(-26, 26),
+    grassMin,
+    grassMax,
+  );
   walker.startAt = elapsed;
-  walker.endAt = elapsed + randomBetween(2100, 3800);
+  // Pace travel time to distance so speed stays believable (no slow floating).
+  const distance = Math.abs(walker.targetX - walker.startX);
+  walker.endAt = elapsed + clamp(distance / 0.32, 1400, 4200);
   walker.waitUntil = walker.endAt + randomBetween(700, 1700);
   walker.direction = walker.targetX >= walker.startX ? 1 : -1;
 }
@@ -562,7 +568,7 @@ function updateWalker(elapsed) {
   if (!walker.initialized) {
     walker.initialized = true;
     walker.x = randomBetween(SCENE.width * 0.42, SCENE.width * 0.64);
-    walker.bottom = randomBetween(SCENE.height * 0.8, SCENE.height * 0.9);
+    walker.bottom = randomBetween(SCENE.height * 0.88, SCENE.height * 0.94);
     walker.waitUntil = elapsed + 650;
     return { moving: false };
   }
@@ -590,9 +596,13 @@ function updateWalker(elapsed) {
 
 function drawPetScene(cat, elapsed) {
   const state = updateWalker(elapsed);
-  const depth = clamp((walker.bottom - SCENE.height * 0.76) / (SCENE.height * 0.18));
-  const scale = 0.82 + depth * 0.34;
-  const bob = state.moving ? Math.sin(elapsed * 0.02) * 4 : Math.sin(elapsed * 0.006) * 5;
+  // Small pet on a large meadow: scale stays modest, nearer (lower) = slightly bigger.
+  const depth = clamp((walker.bottom - SCENE.height * 0.86) / (SCENE.height * 0.105));
+  const scale = 0.42 + depth * 0.18;
+  // Walking: a small stepping bounce (lifts up on each step). Idle: gentle breathing.
+  const bob = state.moving
+    ? -Math.abs(Math.sin(elapsed * 0.013)) * 6
+    : Math.sin(elapsed * 0.006) * 4;
   const rotation = state.moving
     ? walker.direction * 0.018 + Math.sin(elapsed * 0.01) * 0.02
     : Math.sin(elapsed * 0.002) * 0.022;
@@ -622,6 +632,62 @@ function drawPetScene(cat, elapsed) {
   );
 }
 
+function navigateWithFade(url) {
+  if (document.body.classList.contains("page-leaving")) return;
+  document.body.style.animation = "none";
+  document.body.classList.add("page-leaving");
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  window.setTimeout(() => {
+    window.location.href = url;
+  }, reduced ? 0 : 440);
+}
+
+function setupPageTransitions() {
+  document.querySelectorAll('a[href$=".html"]').forEach((link) => {
+    link.addEventListener("click", (e) => {
+      if (link.target === "_blank" || e.metaKey || e.ctrlKey || e.shiftKey) return;
+      e.preventDefault();
+      navigateWithFade(link.getAttribute("href"));
+    });
+  });
+}
+
+function enableEggClick() {
+  // Map a pointer position to canvas coordinates, accounting for object-fit: contain.
+  function toCanvasPoint(clientX, clientY) {
+    const rect = canvas.getBoundingClientRect();
+    const drawScale = Math.min(rect.width / canvas.width, rect.height / canvas.height);
+    const drawW = canvas.width * drawScale;
+    const drawH = canvas.height * drawScale;
+    const offsetX = (rect.width - drawW) / 2;
+    const offsetY = (rect.height - drawH) / 2;
+    return {
+      x: (clientX - rect.left - offsetX) / drawScale,
+      y: (clientY - rect.top - offsetY) / drawScale,
+    };
+  }
+
+  function isOnEgg(clientX, clientY) {
+    const p = toCanvasPoint(clientX, clientY);
+    // Egg is centered at SCENE.width/2, resting near bottom 590, ~370x469.
+    const cx = SCENE.width / 2;
+    const cy = 590 - EGG.height * 0.5;
+    const rx = EGG.width * 0.55;
+    const ry = EGG.height * 0.58;
+    return ((p.x - cx) / rx) ** 2 + ((p.y - cy) / ry) ** 2 <= 1;
+  }
+
+  canvas.style.pointerEvents = "auto";
+  canvas.addEventListener("pointermove", (e) => {
+    canvas.style.cursor = isOnEgg(e.clientX, e.clientY) ? "pointer" : "default";
+  });
+  canvas.addEventListener("click", (e) => {
+    // Hatch -> reveal is a hard cut (reveal plays its own crack animation),
+    // so skip the page fade here.
+    if (isOnEgg(e.clientX, e.clientY)) window.location.href = "./reveal.html";
+  });
+}
+
 async function start() {
   if (scene === "pet" || scene === "world") {
     SCENE.width = 1280;
@@ -629,6 +695,9 @@ async function start() {
     canvas.width = SCENE.width;
     canvas.height = SCENE.height;
   }
+
+  setupPageTransitions();
+  if (scene === "hatch") enableEggClick();
 
   ctx.imageSmoothingEnabled = true;
   document.querySelector(".world-video-bg")?.play?.().catch(() => {});
